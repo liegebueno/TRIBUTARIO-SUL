@@ -42,7 +42,7 @@
 <div class="tp" data-read lang="pt-BR">
   <header id="topo">
     <h1>Teses PJ: o que mais aplicamos no país e o que levar ao Sul</h1>
-    <p class="lede">Contando o estado de origem do cliente, e não o foro em Brasília, o Sul tem <b data-draw="shareSul" data-source="kpi_calc" data-field="share_sul" data-row="0">—</b> dos processos originários com estado identificado e <b data-draw="shareSulRec" data-source="kpi_calc" data-field="share_sul_rec" data-row="0">—</b> dos distribuídos desde 2022. Hoje há <b data-draw="nTier1" data-source="kpi_calc" data-field="n_tier1" data-row="0">—</b> teses federais com tração nacional que podem ser levadas à região sem depender de legislação local.</p>
+    <p class="lede">Hoje há <b data-draw="nTier1" data-source="kpi_calc" data-field="n_tier1" data-row="0">—</b> teses federais com tração nacional que podem ser levadas ao Sul sem depender de legislação local.</p>
     <p class="ressalva" id="ressalva"><b>Ressalva:</b> a base de processos não traz o regime tributário dos clientes (lucro real, presumido ou Simples), e é ele que define se cada tese se aplica. Os segmentos e as oportunidades deste painel são indicações: confirme o regime e o enquadramento de cada empresa antes da abordagem.</p>
   </header>
 
@@ -379,8 +379,6 @@ dash.calc('sul_por_ano', {
 
 <script>
 const num = (src, field, fmt) => (el) => { const d = dash.data(src); el.classList.remove('dash-skeleton'); if (d.status !== 'ok' || !d.data[0]) { el.textContent = '—'; return; } el.textContent = fmt(d.data[0][field]); };
-dash.draw('shareSul', num('kpi_calc','share_sul', v => tpPct(v)));
-dash.draw('shareSulRec', num('kpi_calc','share_sul_rec', v => tpPct(v)));
 dash.draw('nTier1', num('kpi_calc','n_tier1', v => tpFmt(v)));
 dash.draw('kProc', num('kpis','processos', v => tpFmt(v)));
 dash.draw('kCli', num('kpis','clientes', v => tpFmt(v)));
