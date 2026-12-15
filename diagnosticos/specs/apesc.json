@@ -45,11 +45,6 @@
    "2. SERVIÇOS DE RECUPERAÇÃO DE CRÉDITO JUDICIAL - AÇÃO INDIVIDUAL",
    [
     {
-     "materia": "Reajuste Tabela SUS",
-     "resumo": "Obter a recomposição dos valores pagos pelo SUS pelos procedimentos hospitalares e ambulatoriais, defasados desde a implantação da tabela, com o pagamento das diferenças dos últimos cinco anos.",
-     "obs": "A APESC já tem ação conosco apenas para UTI tipo II (ver Consultas registradas). Esta ação alcança os demais procedimentos. É a tese de saúde mais ajuizada pelo escritório em 2025–2026."
-    },
-    {
      "materia": "PIS sobre a folha – imunidade",
      "resumo": "Restituir o PIS sobre a folha de salários eventualmente recolhido nos últimos cinco anos, já que o STF reconheceu que a imunidade do art. 195, § 7º, da Constituição abrange o PIS (RE 636.941).",
      "obs": "Cabível apenas se houve recolhimento no período. Conferir as DCTFs e DARFs da matriz e das filiais."
@@ -109,18 +104,18 @@
  ],
  "consultas": [
   [
-   "Reajuste Tabela SUS – UTI tipo II",
-   "Ativo",
-   "Não informada",
-   "1068360-81.2023.4.01.3400",
-   "14/07/2023"
+   "Reajuste Tabela SUS",
+   "Não informado",
+   "Favorável",
+   "1020079-65.2021.4.01.3400",
+   "Não informada"
   ],
   [
-   "Reajuste Tabela SUS – UTI tipo II (agravo de instrumento)",
+   "Reajuste Tabela SUS – UTI tipo II",
    "Ativo",
-   "Não informada",
-   "1015835-06.2024.4.01.0000",
-   "13/05/2024"
+   "Desfavorável",
+   "1068360-81.2023.4.01.3400",
+   "14/07/2023"
   ]
  ],
  "nota_consultas": "Fonte: base de processos do escritório. Ação na 21ª Vara Federal do DF (TRF1), contra a União; agravo na 5ª Turma do TRF1. A decisão não consta da base. A consulta por CNPJ não encontrou ações com outros escritórios, conforme verificado pelo cliente. Confirmar na inicial em qual CNPJ (matriz ou filial 0012-77) a ação foi proposta."
