@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Teses PJ — panorama nacional e prognóstico para o Sul</title>
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
+<style>
+:root{--color-fg:#1f2328;--color-fg-muted:#59636e;--color-bg:#ffffff;--color-panel:#f6f8fa;--color-border-line:#d1d9e0;--color-ok:#1a7f37;--color-warn:#bf8700;--color-bad:#cf222e;
+--font-anthropic-sans:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;--font-anthropic-serif:Georgia,"Times New Roman",serif;
+--cds-font-size-caption:12.5px;--cds-font-size-body:15px;--cds-font-size-heading:18px;--cds-font-size-title:28px;--cds-font-weight-medium:600;
+--cds-gap-xs:4px;--cds-gap-sm:8px;--cds-gap-md:12px;--cds-gap-lg:16px;--cds-gap-xl:28px;--cds-pad-md:12px;--cds-pad-lg:16px;--cds-radius:8px;
+--cds-chart-muted:#c4cbd3;--cds-chart-status-critical:#cf222e;--cds-chart-grid:#e6eaef;--cds-chart-axis:#9aa4ae;--cds-chart-reference:#9aa4ae;
+--cds-surface-popover:#ffffff;--cds-border:#d1d9e0;--cds-shadow-popover:0 4px 14px rgba(0,0,0,.12);--cds-text-secondary:#59636e}
+@media (prefers-color-scheme: dark){:root{--color-fg:#e6edf3;--color-fg-muted:#9198a1;--color-bg:#0d1117;--color-panel:#151b23;--color-border-line:#30363d;--cds-chart-muted:#3d444d;--cds-chart-grid:#21262d;--cds-surface-popover:#151b23;--cds-border:#30363d;--cds-text-secondary:#9198a1}}
+body{margin:0;background:var(--color-bg);color:var(--color-fg)}
+#dash-root{max-width:1200px;margin:0 auto;padding:28px 20px 60px}
+.dash-select{font:inherit;font-size:13px;padding:4px 8px;border:1px solid var(--color-border-line);border-radius:6px;background-color:var(--color-panel);color:var(--color-fg)}
+.rodape{margin-top:32px;font-size:12px;color:var(--color-fg-muted)}
+</style>
+
+<script>
+// Pequeno substituto do ambiente de painéis do Claude: carrega os JSON de ./dados e redesenha.
+(function(){
+  const store = {}, calcs = {}, draws = {}, onData = [];
+  const IDS = ["adm_sul", "anos", "clientes_sul", "coletivas", "cross_cli", "cross_fam", "kpis", "novos", "origem_df", "sul_seg", "teses", "ufs"];
+  IDS.forEach(id => store[id] = {status:'loading', data:[]});
+  function data(id){
+    if (calcs[id]) {
+      const c = calcs[id]; const ins = c.inputs.map(i => data(i));
+      if (ins.some(x => x.status === 'error')) return {status:'error', data:null};
+      if (ins.some(x => x.status !== 'ok')) return {status:'loading', data:null};
+      try { return {status:'ok', data: c.fn(...ins.map(x => x.data))}; } catch(e){ console.error(e); return {status:'error', data:null}; }
+    }
+    return store[id] || {status:'missing', data:[]};
+  }
+  function runDraw(name){ document.querySelectorAll('[data-draw="'+name+'"]').forEach(el => { try { draws[name](el); } catch(e){ console.error('draw '+name, e); } }); }
+  function runAll(){ onData.forEach(f => { try{f();}catch(e){console.error(e);} }); Object.keys(draws).forEach(runDraw); }
+  window.dash = {
+    data, colors: ['#2563eb','#0d9488','#d97706','#7c3aed','#db2777','#65a30d'],
+    calc(id, o){ calcs[id] = o; }, loader(){}, 
+    draw(name, fn){ if (fn === undefined) return runDraw(name); draws[name] = typeof fn === 'function' ? fn : (el => fn.update ? fn.update(el, fn.mount ? fn.mount(el) : null) : null); },
+    onData(fn){ onData.push(fn); }, params(){ return {}; }, setParams(){}, resetParams(){}, setLink(){}, refresh(){}
+  };
+  window.__dashStart = function(){
+    runAll();
+    Promise.all(IDS.map(id => fetch('dados/'+id+'.json').then(r => { if(!r.ok) throw new Error(id); return r.json(); })
+      .then(rows => { store[id] = {status:'ok', data: rows}; }).catch(e => { console.error(e); store[id] = {status:'error', data:[]}; })))
+      .then(runAll);
+    let t; window.addEventListener('resize', () => { clearTimeout(t); t = setTimeout(runAll, 150); });
+  };
+})();
+</script>
+</head><body><div id="dash-root">
+<style>
+.tp{font-family:var(--font-anthropic-sans);color:var(--color-fg);display:flex;flex-direction:column;gap:var(--cds-gap-xl)}
+.tp h1{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);margin:0}
+.tp h2{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:0 0 var(--cds-gap-xs)}
+.tp .lede{font-size:var(--cds-font-size-body);color:var(--color-fg);max-width:72ch;margin:var(--cds-gap-sm) 0 0;line-height:1.5}
+.tp .sub{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);margin:0 0 var(--cds-gap-md);line-height:1.45}
+.tp .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:var(--cds-gap-md)}
+.tp .card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg);min-width:0}
+.tp .k-label{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.tp .k-val{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);font-variant-numeric:tabular-nums;margin-top:var(--cds-gap-xs)}
+.tp .k-note{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin-top:var(--cds-gap-xs)}
+.tp .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:var(--cds-gap-lg)}
+.tp .chart{position:relative;min-height:220px}
+.tp .chart svg{display:block;width:100%}
+.tp .chart text{font-size:11px;fill:var(--cds-text-secondary)}
+.tp .chart .lbl{fill:var(--color-fg)}
+.tp .grid line{stroke:var(--cds-chart-grid)}
+.tp .grid .domain{display:none}
+.tp .legend{display:flex;flex-wrap:wrap;gap:var(--cds-gap-md);font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin-bottom:var(--cds-gap-sm)}
+.tp .sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.tp .tip{position:absolute;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:var(--cds-radius);padding:6px 8px;font-size:var(--cds-font-size-caption);color:var(--color-fg);max-width:260px;z-index:5;line-height:1.4}
+.tp .tiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:var(--cds-gap-md)}
+.tp .tier h3{margin:0 0 var(--cds-gap-xs);font-size:var(--cds-font-size-body);font-weight:var(--cds-font-weight-medium)}
+.tp .tier p{margin:0 0 var(--cds-gap-sm);font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);line-height:1.45}
+.tp .tier ul{margin:0;padding-left:18px;font-size:var(--cds-font-size-caption);line-height:1.5}
+.tp .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.tp .tablewrap{overflow-x:auto}
+.tp table{border-collapse:collapse;width:100%;font-size:var(--cds-font-size-caption);font-variant-numeric:tabular-nums}
+.tp th,.tp td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--color-border-line);vertical-align:top}
+.tp th{color:var(--color-fg-muted);font-weight:var(--cds-font-weight-medium);white-space:nowrap}
+.tp td.n,.tp th.n{text-align:right}
+.tp .ctrl{display:flex;gap:var(--cds-gap-sm);align-items:center;margin-bottom:var(--cds-gap-sm);font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.tp details{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);line-height:1.5}
+.tp details summary{cursor:pointer;color:var(--color-fg)}
+.tp .ressalva{margin:var(--cds-gap-md) 0 0;padding:var(--cds-pad-md);border:1px solid var(--color-border-line);border-left:3px solid var(--color-warn);border-radius:var(--cds-radius);background:var(--color-panel);font-size:var(--cds-font-size-caption);line-height:1.5;max-width:90ch}
+.tp .aplica{color:var(--color-fg-muted);margin:2px 0 6px}
+.tp .err{color:var(--color-bad);font-size:var(--cds-font-size-caption)}
+</style>
+
+<div class="tp" data-read lang="pt-BR">
+  <header id="topo">
+    <h1>Teses PJ: o que mais aplicamos no país e o que levar ao Sul</h1>
+    <p class="lede">Contando o estado de origem do cliente, e não o foro em Brasília, o Sul tem <b data-draw="shareSul" data-source="kpi_calc" data-field="share_sul" data-row="0">—</b> dos processos originários com estado identificado e <b data-draw="shareSulRec" data-source="kpi_calc" data-field="share_sul_rec" data-row="0">—</b> dos distribuídos desde 2022. Hoje há <b data-draw="nTier1" data-source="kpi_calc" data-field="n_tier1" data-row="0">—</b> teses federais com tração nacional que podem ser levadas à região sem depender de legislação local.</p>
+    <p class="ressalva" id="ressalva"><b>Ressalva:</b> a base de processos não traz o regime tributário dos clientes (lucro real, presumido ou Simples), e é ele que define se cada tese se aplica. Os segmentos e as oportunidades deste painel são indicações: confirme o regime e o enquadramento de cada empresa antes da abordagem.</p>
+  </header>
+
+  <section class="kpis" id="indicadores">
+    <div class="card" id="kpi-proc" data-embeddable>
+      <div class="k-label">Processos originários (todas as épocas)</div>
+      <div class="k-val" data-draw="kProc" data-source="kpis" data-field="processos" data-row="0">—</div>
+      <div class="k-note">clientes PJ/entidades · sem recursos e incidentes</div>
+    </div>
+    <div class="card" id="kpi-cli" data-embeddable>
+      <div class="k-label">Clientes distintos</div>
+      <div class="k-val" data-draw="kCli" data-source="kpis" data-field="clientes" data-row="0">—</div>
+      <div class="k-note">pelo nome do cliente principal</div>
+    </div>
+    <div class="card" id="kpi-rec" data-embeddable>
+      <div class="k-label">Novos processos desde 2022 (nacional)</div>
+      <div class="k-val" data-draw="kRec" data-source="kpis" data-field="rec_nac" data-row="0">—</div>
+      <div class="k-note"><span data-draw="kRec25" data-source="kpis" data-field="rec25_nac" data-row="0">—</span> em 2025–2026</div>
+    </div>
+    <div class="card" id="kpi-sul" data-embeddable>
+      <div class="k-label">Sul (PR, SC, RS): processos originários</div>
+      <div class="k-val" data-draw="kSul" data-source="kpis" data-field="sul_processos" data-row="0">—</div>
+      <div class="k-note"><span data-draw="kSulCli" data-source="kpis" data-field="sul_clientes" data-row="0">—</span> clientes · <span data-draw="kSulRec" data-source="kpis" data-field="rec_sul" data-row="0">—</span> desde 2022</div>
+    </div>
+  </section>
+
+  <section class="card" id="teses-nacionais" data-embeddable>
+    <h2>As 15 famílias de tese com mais processos no país</h2>
+    <p class="sub">Processos originários por família de tese, divididos entre antes de 2022 e desde 2022. Uma barra curta à direita indica tese antiga; uma barra longa à direita indica tese que segue sendo ajuizada.</p>
+    <div class="legend"><span><i class="sw" data-draw="swOld"></i>Até 2021</span><span><i class="sw" data-draw="swNew"></i>Desde 2022</span></div>
+    <div class="chart" data-draw="chTeses" data-source="teses" style="min-height:420px"></div>
+  </section>
+
+  <div class="grid2">
+    <section class="card" id="por-uf" data-embeddable>
+      <h2>De onde são os clientes (estado de origem estimado)</h2>
+      <p class="sub">Processos originários por estado do cliente. Nos processos ajuizados em Brasília (TRF1) ou em tribunal superior, o estado foi estimado; nos demais, vale o estado do foro. O Sul aparece destacado.</p>
+      <div class="legend"><span><i class="sw" data-draw="swSul"></i>Sul</span><span><i class="sw" data-draw="swOutras"></i>Demais UFs</span></div>
+      <div class="chart" data-draw="chUF" data-source="ufs" style="min-height:300px"></div>
+    </section>
+    <section class="card" id="sul-ano" data-embeddable>
+      <h2>Participação do Sul nos novos processos, por ano</h2>
+      <p class="sub">Percentual dos processos distribuídos em cada ano que estão em PR, SC ou RS (2000–2026).</p>
+      <div class="chart" data-draw="chAno" data-source="sul_por_ano" style="min-height:300px"></div>
+    </section>
+  </div>
+
+  <section class="card" id="origem-df" data-embeddable>
+    <h2>Processos ajuizados em Brasília: como achamos o estado do cliente</h2>
+    <p class="sub">Dos <span data-draw="dfForo" data-source="kpis" data-field="df_foro" data-row="0">—</span> processos originários ajuizados no DF ou em tribunal superior, <span data-draw="dfIdent" data-source="kpis" data-field="df_ident" data-row="0">—</span> tiveram o estado de origem identificado. A ordem de confiança vai de cima para baixo; os não identificados ficam fora das comparações por estado.</p>
+    <div class="chart" data-draw="chOrigem" data-source="origem_df" style="min-height:170px"></div>
+  </section>
+
+  <div class="grid2">
+    <section class="card" id="sul-teses" data-embeddable>
+      <h2>O que já aplicamos no Sul</h2>
+      <p class="sub">Processos originários em PR, SC e RS por família de tese (as 12 maiores), divididos entre antes de 2022 e desde 2022.</p>
+      <div class="legend"><span><i class="sw" data-draw="swOld2"></i>Até 2021</span><span><i class="sw" data-draw="swNew2"></i>Desde 2022</span></div>
+      <div class="chart" data-draw="chSulTeses" data-source="teses" style="min-height:340px"></div>
+    </section>
+    <section class="card" id="sul-segmentos" data-embeddable>
+      <h2>Perfil dos clientes do Sul</h2>
+      <p class="sub">Processos originários no Sul por segmento do cliente, estimado pelo nome. A carteira local é industrial e de combustíveis, com muitos sindicatos patronais.</p>
+      <div class="chart" data-draw="chSeg" data-source="sul_seg" style="min-height:300px"></div>
+    </section>
+  </div>
+
+  <section id="carteira-nacional">
+    <h2>Para toda a carteira: o que oferecer a quem já é cliente</h2>
+    <p class="sub">Clientes ativos (com processo ativo ou ajuizamento desde 2020) cujo segmento se encaixa na tese e que ainda não a têm, em todo o país. Sindicatos e associações entram como via de mandado de segurança coletivo. A base não traz o regime tributário (real, presumido ou Simples), que define se a tese se aplica. Isso precisa ser checado antes de cada abordagem.</p>
+    <div class="kpis">
+      <div class="card" id="kpi-cross-cli" data-embeddable>
+        <div class="k-label">Clientes ativos com ao menos uma tese a oferecer</div>
+        <div class="k-val" data-draw="cxCli" data-source="cross_calc" data-field="clientes_com_oferta" data-row="0">—</div>
+        <div class="k-note">em média <span data-draw="cxMed" data-source="cross_calc" data-field="media_teses" data-row="0">—</span> teses por cliente entre os 300 maiores</div>
+      </div>
+      <div class="card" id="kpi-cross-icms" data-embeddable>
+        <div class="k-label">Exclusão do ICMS: clientes com perfil que ainda não têm</div>
+        <div class="k-val" data-draw="cxIcms" data-source="cross_fam" data-field="potenciais" data-where="familia=PIS/COFINS – Exclusão do ICMS">—</div>
+        <div class="k-note">a tese mais ajuizada em 2025–2026</div>
+      </div>
+      <div class="card" id="kpi-cross-iss" data-embeddable>
+        <div class="k-label">Exclusão do ISS: clientes com perfil que ainda não têm</div>
+        <div class="k-val" data-draw="cxIss" data-source="cross_fam" data-field="potenciais" data-where="familia=PIS/COFINS – Exclusão do ISS">—</div>
+        <div class="k-note">saúde, construção, serviços e transporte</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="cross-teses" data-embeddable>
+    <h2>Venda cruzada por tese</h2>
+    <p class="sub">Clientes ativos com perfil para a tese que ainda não a têm. O pacote de folha vale para qualquer empresa com empregados, por isso lidera.</p>
+    <div class="legend"><span><i class="sw" data-draw="swHas"></i>Já têm a tese</span><span><i class="sw" data-draw="swPot"></i>Ativos com perfil, a oferecer</span></div>
+    <div class="chart" data-draw="chCross" data-source="cross_fam" style="min-height:380px"></div>
+    <div class="tablewrap">
+      <table data-source="cross_fam" data-row-key="familia">
+        <thead><tr><th data-field="familia">Tese</th><th data-field="aplica">A quem se aplica</th><th data-field="segmentos_alvo">Segmentos contados</th><th class="n" data-field="clientes_com_tese">Já têm</th><th class="n" data-field="potenciais">A oferecer</th><th class="n" data-field="potenciais_sindicatos">Via sindicato</th><th class="n" data-field="potenciais_sul">No Sul</th><th data-field="top_ufs">Principais UFs</th></tr></thead>
+        <tbody data-draw="tbCross"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" id="novos-clientes" data-embeddable>
+    <h2>Teses para atrair clientes novos</h2>
+    <p class="sub">Confirme o regime tributário do prospect antes de ofertar: a coluna "A quem se aplica" diz qual regime e atividade cada tese exige. Teses de prioridade 1 e 2 pelo ritmo anual de ajuizamento. Ritmo acima de 1 significa que a tese está acelerando em 2025–2026 frente a 2022–2024; abaixo de 1, perdendo fôlego. As que mais aceleram são as melhores portas de entrada.</p>
+    <div class="tablewrap">
+      <table data-source="novos" data-row-key="familia">
+        <thead><tr><th data-field="familia">Tese</th><th data-field="prioridade">Prioridade</th><th class="n" data-field="p2025">2025–26</th><th class="n" data-field="ano_2022_24">Média/ano 2022–24</th><th class="n" data-field="ano_2025_26">Média/ano 2025–26</th><th class="n" data-field="crescimento">Ritmo</th><th class="n" data-field="clientes">Clientes que têm</th><th data-field="aplica">A quem se aplica</th></tr></thead>
+        <tbody data-draw="tbNovos"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" id="cross-clientes">
+    <h2>Maiores clientes ativos e o que oferecer a cada um</h2>
+    <p class="sub">Os 300 clientes com mais processos ativos que têm ao menos uma tese a oferecer. A lista completa, com todos os clientes, está na planilha "Venda cruzada e teses para novos clientes".</p>
+    <div class="ctrl"><label for="fSegX">Segmento</label>
+      <select id="fSegX" class="dash-select" data-draw="selSegX" data-source="cross_cli" aria-label="Filtrar por segmento"></select></div>
+    <div class="tablewrap" style="max-height:520px;overflow-y:auto">
+      <table data-source="cross_cli" data-row-key="cliente">
+        <thead><tr><th data-field="cliente">Cliente</th><th data-field="uf">UF</th><th data-field="segmento">Segmento</th><th class="n" data-field="ativos">Ativos</th><th class="n" data-field="n_op">Nº teses</th><th data-field="oportunidades">Teses a oferecer</th><th data-field="teses_atuais">Já trabalhadas</th></tr></thead>
+        <tbody data-draw="tbCrossCli"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="prognostico">
+    <h2>Prognóstico para novas operações no Sul</h2>
+    <p class="sub">Prioridade calculada a partir dos dados nacionais: volume ajuizado em 2025–2026, número de UFs onde a tese já foi aplicada e natureza do tributo. Tese federal pode ser replicada em qualquer estado; tese de ICMS ou ISS depende da legislação do RS, SC, PR ou do município.</p>
+    <div class="tiers">
+      <div class="card tier" id="tier-1">
+        <h3><span class="dot" data-draw="dot1"></span>1 · Levar já ao Sul</h3>
+        <p>Federais, ainda muito ajuizadas em 2025–2026 e espalhadas por 8 UFs ou mais. Já há modelo de peça e prova de aceitação comercial.</p>
+        <ul data-draw="list1" data-source="teses"></ul>
+      </div>
+      <div class="card tier" id="tier-2">
+        <h3><span class="dot" data-draw="dot2"></span>2 · Testar no Sul</h3>
+        <p>Teses novas ou de nicho, com volume ainda pequeno. Bom para um piloto com poucos clientes antes de escalar.</p>
+        <ul data-draw="list2" data-source="teses"></ul>
+      </div>
+      <div class="card tier" id="tier-3">
+        <h3><span class="dot" data-draw="dot3"></span>3 · Validar legislação local</h3>
+        <p>ICMS e ISS: o volume nacional não se transfere direto, porque depende das regras do RS, SC, PR e dos municípios. Exige análise antes de ofertar.</p>
+        <ul data-draw="list3" data-source="teses"></ul>
+      </div>
+      <div class="card tier" id="tier-4">
+        <h3><span class="dot" data-draw="dot4"></span>4 · Em queda: validar antes</h3>
+        <p>Foram muito ajuizadas de 2022 em diante, mas quase pararam em 2025–2026. Costuma ser sinal de mudança na jurisprudência ou de mercado já explorado.</p>
+        <ul data-draw="list4" data-source="teses"></ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="oportunidades">
+    <h2>Oportunidades imediatas: coletivas transitadas e teses administrativas</h2>
+    <p class="sub">Cruzamento da relação de ações coletivas transitadas em julgado e da carteira de teses administrativas com os clientes do Sul (estado de origem estimado). Cabimento, prazos e alcance de cada título devem ser confirmados pela equipe técnica.</p>
+    <div class="kpis">
+      <div class="card" id="kpi-col-sul" data-embeddable>
+        <div class="k-label">Coletivas transitadas que alcançam o Sul</div>
+        <div class="k-val" data-draw="opSim" data-source="op_calc" data-field="col_sim" data-row="0">—</div>
+        <div class="k-note">de <span data-draw="opTot" data-source="op_calc" data-field="col_total" data-row="0">—</span> na relação · <span data-draw="opVer" data-source="op_calc" data-field="col_verificar" data-row="0">—</span> a verificar</div>
+      </div>
+      <div class="card" id="kpi-col-cli" data-embeddable>
+        <div class="k-label">Clientes do Sul aptos a usar uma coletiva</div>
+        <div class="k-val" data-draw="opCliCol" data-source="op_calc" data-field="cli_coletiva" data-row="0">—</div>
+        <div class="k-note"><span data-draw="opCliSulpetro" data-source="op_calc" data-field="cli_sulpetro" data-row="0">—</span> postos do RS pelo título da Sulpetro</div>
+      </div>
+      <div class="card" id="kpi-sind" data-embeddable>
+        <div class="k-label">Sindicatos e associações do Sul na carteira</div>
+        <div class="k-val" data-draw="opSind" data-source="op_calc" data-field="sindicatos" data-row="0">—</div>
+        <div class="k-note">candidatos a novos mandados de segurança coletivos</div>
+      </div>
+      <div class="card" id="kpi-equip" data-embeddable>
+        <div class="k-label">Clientes de saúde para equiparação hospitalar</div>
+        <div class="k-val" data-draw="opEquip" data-source="adm_sul" data-field="clientes_sul" data-where="materia=Equiparação hospitalar">—</div>
+        <div class="k-note">venda cruzada sobre a base do Reajuste SUS</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card" id="coletivas-sul" data-embeddable>
+    <h2>Coletivas transitadas que alcançam ou podem alcançar o Sul</h2>
+    <p class="sub">As demais coletivas da relação são de sindicatos com base territorial fora do Sul e não beneficiam empresas da região.</p>
+    <div class="tablewrap">
+      <table data-source="coletivas" data-row-key="entidade,uf,materia">
+        <thead><tr><th data-field="alcance">Alcança o Sul?</th><th data-field="entidade">Entidade</th><th data-field="uf">UF</th><th data-field="materia">Matéria</th><th data-field="transito">Trânsito</th><th data-field="ate_quando">Prazo</th><th data-field="alcance_detalhe">Observação</th><th data-field="empresa">Quem aproveita</th></tr></thead>
+        <tbody data-draw="tbCol"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="grid2">
+    <section class="card" id="adm-sul" data-embeddable>
+      <h2>Teses administrativas: clientes do Sul no perfil</h2>
+      <p class="sub">Clientes do Sul cujo segmento se encaixa em cada matéria. Verbas indenizatórias, SELIC, auditoria de folha, transação e reforma tributária servem a qualquer empresa do lucro real ou presumido e ficam fora do gráfico.</p>
+      <div class="chart" data-draw="chAdm" data-source="adm_sul" style="min-height:360px"></div>
+    </section>
+    <section class="card" id="col-clientes" data-embeddable>
+      <h2>Clientes do Sul aptos a uma coletiva transitada</h2>
+      <p class="sub">Postos do RS pelo título da Sulpetro e concessionárias a checar junto à ABRADIF ou Assochery.</p>
+      <div class="tablewrap" style="max-height:380px;overflow-y:auto">
+        <table data-source="clientes_sul" data-row-key="cliente">
+          <thead><tr><th data-field="cliente">Cliente</th><th data-field="uf">UF</th><th data-field="coletiva">Coletiva</th></tr></thead>
+          <tbody data-draw="tbCliCol"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <section class="card" id="sindicatos-sul" data-embeddable>
+    <h2>Sindicatos e associações do Sul: base para novas coletivas</h2>
+    <p class="sub">Entidades da carteira com sede no Sul e as teses que já têm. As que só têm teses antigas são candidatas a novos mandados de segurança coletivos com as teses de prioridade 1.</p>
+    <div class="tablewrap">
+      <table data-source="clientes_sul" data-row-key="cliente">
+        <thead><tr><th data-field="cliente">Entidade</th><th data-field="uf">UF</th><th class="n" data-field="ultimo">Último ajuizamento</th><th class="n" data-field="ativos">Ativos</th><th data-field="teses">Teses já trabalhadas</th></tr></thead>
+        <tbody data-draw="tbSind"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" id="clientes-sul-op">
+    <h2>Todos os clientes do Sul e o que oferecer</h2>
+    <div class="ctrl"><label for="fSeg">Segmento</label>
+      <select id="fSeg" class="dash-select" data-draw="selSeg" data-source="clientes_sul" aria-label="Filtrar por segmento"></select></div>
+    <div class="tablewrap" style="max-height:520px;overflow-y:auto">
+      <table data-source="clientes_sul" data-row-key="cliente">
+        <thead><tr><th data-field="cliente">Cliente</th><th data-field="uf">UF</th><th data-field="segmento">Segmento</th><th data-field="adm">Matérias administrativas sugeridas</th><th data-field="coletiva">Coletiva aproveitável</th><th data-field="teses">Teses já trabalhadas</th><th class="n" data-field="ativos">Ativos</th></tr></thead>
+        <tbody data-draw="tbCliAll"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card" id="tabela-teses">
+    <h2>Todas as famílias de tese</h2>
+    <div class="ctrl"><label for="fPrio">Prioridade</label>
+      <select id="fPrio" class="dash-select" data-draw="selPrio" data-source="teses" aria-label="Filtrar por prioridade"></select></div>
+    <div class="tablewrap">
+      <table data-source="teses" data-row-key="familia">
+        <thead><tr>
+          <th data-field="prioridade">Prioridade</th>
+          <th data-field="familia">Família de tese</th>
+          <th data-field="aplica">A quem se aplica</th>
+          <th data-field="natureza">Natureza</th>
+          <th class="n" data-field="p2025">2025–26</th>
+          <th class="n" data-field="p2022">Desde 2022</th>
+          <th class="n" data-field="processos">Total</th>
+          <th class="n" data-field="clientes">Clientes</th>
+          <th class="n" data-field="ufs">UFs</th>
+          <th data-field="top_ufs">Principais UFs</th>
+          <th data-field="segmentos">Segmentos que mais usam</th>
+          <th class="n" data-field="sul_proc">No Sul</th>
+          <th class="n" data-field="sul_2022">Sul desde 2022</th>
+        </tr></thead>
+        <tbody data-draw="tbody"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <details id="metodo">
+    <summary>Como os números foram calculados</summary>
+    <p>Base: planilha "Processos PJ por tese" (clientes PJ e entidades, já sem pessoas físicas, municípios e associações de municípios). Contamos só processos originários; recursos e incidentes ficam de fora para não contar a mesma causa duas vezes. Quando o processo não tinha UF, usamos a da pasta principal.</p>
+    <p>Estado de origem do cliente: como o escritório ajuíza a maior parte das ações federais em Brasília (TRF1), o foro não mostra de onde a empresa é. Para esses processos, e para os sem UF, o estado foi estimado nesta ordem: estado citado no nome do cliente (por exemplo, "/RS", "do Rio Grande do Sul", "gaúcho"); autoridade contrária local (por exemplo, "Delegado da Receita Federal em Feira de Santana/BA"); estado mais frequente nos outros processos do mesmo cliente fora do DF; cidade citada no nome do cliente, pela lista de municípios do IBGE. Sem nenhum desses sinais, o processo fica como não identificado. A estimativa pode errar em casos isolados; o CNPJ do cliente resolveria de forma exata.</p>
+    <p>Famílias: títulos parecidos foram agrupados (por exemplo, todas as variações de "PIS/COFINS – Exclusão do ICMS"). Títulos genéricos ou raros ficaram fora das famílias. O segmento do cliente é estimado por palavras do nome.</p>
+    <p>Venda cruzada: cliente ativo é quem tem processo ativo ou ajuizou desde 2020. Cada tese tem segmentos-alvo definidos pela lógica do tributo (por exemplo, Exclusão do ISS para prestadores de serviço; LC 192 só para combustíveis); o pacote de folha vale para qualquer empresa com empregados. Ritmo = média anual de 2025–2026 dividida pela de 2022–2024; "nova" indica tese sem ajuizamentos antes de 2025.</p>
+    <p>Oportunidades: a relação de coletivas transitadas e a lista de teses administrativas vêm da planilha "Relação - ações coletivas - trânsito em julgado". Uma coletiva alcança o Sul quando a entidade tem base territorial em PR, SC ou RS; ABRADIF e Assochery são associações nacionais e ficam como "a verificar". O segmento de cada cliente, usado para casar as teses administrativas, é estimado pelo nome, e a base não informa o regime tributário.</p>
+    <p>Regra de prioridade: 0 = habilitação de crédito, que é etapa depois de ganhar a ação e não tese de venda; 5 = sem processos desde 2022, ou tese antiga com menos de 10 processos em 2025–2026; 4 = 20 ou mais processos desde 2022, mas menos de 10% disso em 2025–2026; 3 = ICMS ou ISS; 1 = federal, com 7 ou mais processos em 2025–2026 e presença em 8 ou mais UFs; 2 = demais. A regra mede tração do escritório, não mérito jurídico: a viabilidade atual de cada tese deve ser confirmada pela equipe técnica.</p>
+  </details>
+</div>
+
+<script>
+const L = d3.formatLocale({decimal:',',thousands:'.',grouping:[3],currency:['R$ ','']});
+window.tpL = L;
+window.tpFmt = L.format(',d');
+window.tpPct = L.format('.1%');
+window.tpTier = (s) => +String(s).charAt(0);
+window.tpTierColor = (t) => ({0:'var(--cds-chart-muted)',1:dash.colors[0],2:dash.colors[1],3:dash.colors[2],4:'var(--cds-chart-status-critical)',5:'var(--cds-chart-muted)'})[t];
+window.tpTip = (host) => {
+  let t = host.querySelector(':scope > .tip');
+  if (!t) { t = document.createElement('div'); t.className = 'tip'; t.hidden = true; host.appendChild(t); }
+  return {
+    show(ev, lines){ t.replaceChildren(...lines.map((l,i)=>{const d=document.createElement('div'); if(i===0) d.style.fontWeight='600'; d.textContent=l; return d;})); t.hidden=false;
+      const r=host.getBoundingClientRect(); let x=ev.clientX-r.left+12, y=ev.clientY-r.top+12; const w=t.offsetWidth; if(x+w>r.width) x=Math.max(0,ev.clientX-r.left-w-12); t.style.left=x+'px'; t.style.top=y+'px'; },
+    hide(){ t.hidden=true; }
+  };
+};
+window.tpMsg = (el, st) => { const p=document.createElement('p'); p.className = st==='error' ? 'err' : 'sub'; p.textContent = st==='error' ? 'Não foi possível carregar os dados deste gráfico.' : '—'; el.replaceChildren(p); };
+
+dash.calc('kpi_calc', {
+  title: 'Participação do Sul e teses prioritárias',
+  description: 'Fatias do Sul sobre processos com UF e sobre os distribuídos desde 2022; contagem de famílias na prioridade 1.',
+  inputs: ['kpis', 'teses'],
+  fn: (kpis, teses) => {
+    const k = kpis[0]; if (!k) return [];
+    return [{
+      share_sul: k.sul_processos / (k.processos - k.sem_uf),
+      share_sul_rec: k.rec_sul / k.rec_nac,
+      n_tier1: teses.filter(t => String(t.prioridade).startsWith('1')).length
+    }];
+  }
+});
+
+dash.calc('op_calc', {
+  title: 'Resumo das oportunidades no Sul',
+  description: 'Contagens de coletivas por alcance e de clientes do Sul aptos ou com perfil.',
+  inputs: ['coletivas', 'clientes_sul'],
+  fn: (coletivas, clientes) => [{
+    col_total: coletivas.length,
+    col_sim: coletivas.filter(c => c.alcance === 'Sim').length,
+    col_verificar: coletivas.filter(c => c.alcance === 'Verificar').length,
+    cli_coletiva: clientes.filter(c => c.coletiva).length,
+    cli_sulpetro: clientes.filter(c => String(c.coletiva || '').startsWith('Sulpetro')).length,
+    sindicatos: clientes.filter(c => c.segmento === 'Sindicatos/associações').length
+  }]
+});
+
+
+dash.calc('cross_calc', {
+  title: 'Resumo da venda cruzada',
+  description: 'Clientes ativos com ao menos uma tese a oferecer (soma por tese não se aplica; usa a lista de clientes) e média de teses entre os 300 maiores.',
+  inputs: ['cross_fam', 'cross_cli'],
+  fn: (crossFam, crossCli) => [{
+    clientes_com_oferta: (crossFam.find(r => String(r.familia).startsWith('Pacote folha')) || {}).potenciais ?? null,
+    media_teses: crossCli.length ? crossCli.reduce((s, r) => s + (+r.n_op || 0), 0) / crossCli.length : null
+  }]
+});
+
+dash.calc('sul_por_ano', {
+  title: 'Participação do Sul por ano',
+  description: 'Processos do Sul divididos pelo total distribuído no ano.',
+  inputs: ['anos'],
+  fn: (anos) => anos.map(r => ({ano: r.ano, sul: +r['Sul'] || 0, total: (+r['Sul'] || 0) + (+r['Demais UFs'] || 0), share: ((+r['Sul'] || 0) / ((+r['Sul'] || 0) + (+r['Demais UFs'] || 0))) || 0}))
+});
+</script>
+
+<script>
+const num = (src, field, fmt) => (el) => { const d = dash.data(src); el.classList.remove('dash-skeleton'); if (d.status !== 'ok' || !d.data[0]) { el.textContent = '—'; return; } el.textContent = fmt(d.data[0][field]); };
+dash.draw('shareSul', num('kpi_calc','share_sul', v => tpPct(v)));
+dash.draw('shareSulRec', num('kpi_calc','share_sul_rec', v => tpPct(v)));
+dash.draw('nTier1', num('kpi_calc','n_tier1', v => tpFmt(v)));
+dash.draw('kProc', num('kpis','processos', v => tpFmt(v)));
+dash.draw('kCli', num('kpis','clientes', v => tpFmt(v)));
+dash.draw('kRec', num('kpis','rec_nac', v => tpFmt(v)));
+dash.draw('kRec25', num('kpis','rec25_nac', v => tpFmt(v)));
+dash.draw('kSul', num('kpis','sul_processos', v => tpFmt(v)));
+dash.draw('kSulCli', num('kpis','sul_clientes', v => tpFmt(v)));
+dash.draw('kSulRec', num('kpis','rec_sul', v => tpFmt(v)));
+dash.draw('dfForo', num('kpis','df_foro', v => tpFmt(v)));
+dash.draw('dfIdent', num('kpis','df_ident', v => tpFmt(v)));
+const sw = (c) => (el) => { el.style.background = c(); };
+dash.draw('swOld', sw(() => 'var(--cds-chart-muted)'));
+dash.draw('swNew', sw(() => dash.colors[0]));
+dash.draw('swOld2', sw(() => 'var(--cds-chart-muted)'));
+dash.draw('swNew2', sw(() => dash.colors[0]));
+dash.draw('swSul', sw(() => dash.colors[0]));
+dash.draw('swOutras', sw(() => 'var(--cds-chart-muted)'));
+dash.draw('swHas', sw(() => 'var(--cds-chart-muted)'));
+dash.draw('swPot', sw(() => dash.colors[0]));
+dash.draw('cxCli', num('cross_calc','clientes_com_oferta', v => tpFmt(v)));
+dash.draw('cxMed', num('cross_calc','media_teses', v => tpL.format(',.1f')(v)));
+const famNum = (fam) => (el) => { const d = dash.data('cross_fam'); el.classList.remove('dash-skeleton'); const r = d.status === 'ok' ? d.data.find(x => x.familia === fam) : null; el.textContent = r ? tpFmt(r.potenciais) : '—'; };
+dash.draw('cxIcms', famNum('PIS/COFINS – Exclusão do ICMS'));
+dash.draw('cxIss', famNum('PIS/COFINS – Exclusão do ISS'));
+dash.draw('chCross', (el) => {
+  const d = dash.data('cross_fam'); el.classList.remove('dash-skeleton');
+  if (d.status !== 'ok') { tpMsg(el, d.status); return; }
+  const rows = d.data.slice().sort((p,q) => q.potenciais - p.potenciais);
+  hbars(el, rows, r => r.familia, r => r.clientes_com_tese, r => r.potenciais, r => [r.familia, `Já têm: ${tpFmt(r.clientes_com_tese)}`, `A oferecer: ${tpFmt(r.potenciais)} (${tpFmt(r.potenciais_sul)} no Sul)`, `Segmentos: ${r.top_segmentos}`]);
+});
+dash.draw('tbCross', (tb) => fillTable(tb, 'cross_fam', (rs) => rs.slice().sort((p,q) => q.potenciais - p.potenciais), [['familia'],['aplica'],['segmentos_alvo'],['clientes_com_tese','n'],['potenciais','n'],['potenciais_sindicatos','n'],['potenciais_sul','n'],['top_ufs']]));
+dash.draw('tbNovos', (tb) => {
+  fillTable(tb, 'novos', (rs) => rs.slice().sort((p,q) => q.p2025 - p.p2025), [['familia'],['prioridade'],['p2025','n'],['ano_2022_24','f'],['ano_2025_26','f'],['crescimento','r'],['clientes','n'],['aplica']]);
+});
+dash.draw('selSegX', (sel) => {
+  const d = dash.data('cross_cli');
+  const vals = d.status === 'ok' ? [...new Set(d.data.map(r => r.segmento))].sort() : [];
+  sel.replaceChildren(new Option('Todos', ''), ...vals.map(v => new Option(v, v)));
+  sel.value = window.tpSegX || '';
+  sel.onchange = () => { window.tpSegX = sel.value; dash.draw('tbCrossCli'); };
+});
+dash.draw('tbCrossCli', (tb) => { const f = window.tpSegX || ''; fillTable(tb, 'cross_cli', (rs) => rs.filter(r => !f || r.segmento === f), [['cliente'],['uf'],['segmento'],['ativos','n'],['n_op','n'],['oportunidades'],['teses_atuais']]); });
+dash.draw('opSim', num('op_calc','col_sim', v => tpFmt(v)));
+dash.draw('opTot', num('op_calc','col_total', v => tpFmt(v)));
+dash.draw('opVer', num('op_calc','col_verificar', v => tpFmt(v)));
+dash.draw('opCliCol', num('op_calc','cli_coletiva', v => tpFmt(v)));
+dash.draw('opCliSulpetro', num('op_calc','cli_sulpetro', v => tpFmt(v)));
+dash.draw('opSind', num('op_calc','sindicatos', v => tpFmt(v)));
+dash.draw('opEquip', (el) => { const d = dash.data('adm_sul'); el.classList.remove('dash-skeleton'); const r = d.status === 'ok' ? d.data.find(x => x.materia === 'Equiparação hospitalar') : null; el.textContent = r ? tpFmt(r.clientes_sul) : '—'; });
+const fmtD = (s) => { if (!s) return ''; if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) return s; const [y,m,d] = s.split('-'); return `${d}/${m}/${y}`; };
+function fillTable(tb, src, rows, cols, key) {
+  const d = dash.data(src);
+  if (d.status !== 'ok') { const tr=document.createElement('tr'); const td=document.createElement('td'); td.colSpan=cols.length; td.className = d.status==='error'?'err':''; td.textContent = d.status==='error' ? 'Não foi possível carregar a tabela.' : '—'; tr.appendChild(td); tb.replaceChildren(tr); return; }
+  tb.replaceChildren(...rows(d.data).map(r => { const tr = document.createElement('tr'); if (key) tr.dataset.key = key(r); cols.forEach(([c,kind]) => { const td = document.createElement('td'); let v = r[c]; if (kind==='n') { td.className='n'; v = v==null ? '' : (c==='ultimo' ? String(v) : tpFmt(v)); } else if (kind==='d') v = fmtD(v); else if (kind==='f') { td.className='n'; v = v==null ? '' : tpL.format(',.1f')(v); } else if (kind==='r') { td.className='n'; v = v==null ? 'nova' : tpL.format(',.2f')(v); } td.textContent = v ?? ''; tr.appendChild(td); }); return tr; }));
+  if (!tb.children.length) { const tr=document.createElement('tr'); const td=document.createElement('td'); td.colSpan=cols.length; td.textContent='Nenhum cliente neste filtro.'; tr.appendChild(td); tb.appendChild(tr); }
+}
+const enc = (v) => encodeURIComponent(String(v));
+dash.draw('tbCol', (tb) => fillTable(tb, 'coletivas', (rs) => rs.filter(r => r.alcance !== 'Não'), [['alcance'],['entidade'],['uf'],['materia'],['transito','d'],['ate_quando','d'],['alcance_detalhe'],['empresa']], (r) => [r.entidade, r.uf, r.materia].map(enc).join(',')));
+dash.draw('tbCliCol', (tb) => fillTable(tb, 'clientes_sul', (rs) => rs.filter(r => r.coletiva).sort((a,b) => String(a.coletiva).localeCompare(String(b.coletiva)) || String(a.cliente).localeCompare(String(b.cliente))), [['cliente'],['uf'],['coletiva']]));
+dash.draw('tbSind', (tb) => fillTable(tb, 'clientes_sul', (rs) => rs.filter(r => r.segmento === 'Sindicatos/associações').sort((a,b) => (b.ultimo||0) - (a.ultimo||0)), [['cliente'],['uf'],['ultimo','n'],['ativos','n'],['teses']]));
+dash.draw('selSeg', (sel) => {
+  const d = dash.data('clientes_sul');
+  const vals = d.status === 'ok' ? [...new Set(d.data.map(r => r.segmento))].sort() : [];
+  sel.replaceChildren(new Option('Todos', ''), ...vals.map(v => new Option(v, v)));
+  sel.value = window.tpSeg || '';
+  sel.onchange = () => { window.tpSeg = sel.value; dash.draw('tbCliAll'); };
+});
+dash.draw('tbCliAll', (tb) => { const f = window.tpSeg || ''; fillTable(tb, 'clientes_sul', (rs) => rs.filter(r => !f || r.segmento === f).sort((a,b) => String(a.uf).localeCompare(String(b.uf)) || String(a.segmento).localeCompare(String(b.segmento)) || (b.ativos - a.ativos)), [['cliente'],['uf'],['segmento'],['adm'],['coletiva'],['teses'],['ativos','n']]); });
+dash.draw('chAdm', (el) => {
+  const d = dash.data('adm_sul'); el.classList.remove('dash-skeleton');
+  if (d.status !== 'ok') { tpMsg(el, d.status); return; }
+  const rows = d.data.filter(r => r.clientes_sul != null && !String(r.segmentos).startsWith('todos')).sort((p,q) => q.clientes_sul - p.clientes_sul);
+  hbars(el, rows, r => r.materia, () => 0, r => r.clientes_sul, r => [r.materia, `Clientes do Sul no perfil: ${tpFmt(r.clientes_sul)}`, `Segmentos: ${r.segmentos}`]);
+});
+[1,2,3,4].forEach(i => dash.draw('dot'+i, (el) => { el.style.background = tpTierColor(i); }));
+
+function hbars(el, rows, label, a, b, tipFn) {
+  el.replaceChildren();
+  const W = el.clientWidth || 600, bh = 22, gap = 6;
+  const svg = d3.select(el).append('svg').attr('role','img').attr('aria-label', 'Gráfico de barras horizontais');
+  const meas = svg.append('g');
+  let lw = 0; rows.forEach(r => { const t = meas.append('text').attr('class','lbl').text(label(r)); lw = Math.max(lw, t.node().getComputedTextLength()); }); meas.remove();
+  lw = Math.min(lw + 8, W * 0.55);
+  const m = {l: lw, r: 48, t: 4, b: 4};
+  const H = m.t + m.b + rows.length * (bh + gap);
+  svg.attr('viewBox', `0 0 ${W} ${H}`).attr('height', H);
+  const x = d3.scaleLinear().domain([0, d3.max(rows, r => a(r) + b(r)) || 1]).range([m.l, W - m.r]);
+  const tip = tpTip(el);
+  const g = svg.selectAll('g.row').data(rows).join('g').attr('class','row').attr('transform', (d,i) => `translate(0,${m.t + i*(bh+gap)})`);
+  g.append('text').attr('class','lbl').attr('x', m.l - 8).attr('y', bh/2).attr('dy','0.35em').attr('text-anchor','end').text(d => { let s = label(d); return s; })
+    .each(function(){ const node=this; let s=node.textContent; while(node.getComputedTextLength() > m.l - 10 && s.length > 4){ s = s.slice(0,-2); node.textContent = s + '…'; } });
+  g.append('rect').attr('x', x(0)).attr('y', 0).attr('height', bh).attr('width', d => Math.max(0, x(a(d)) - x(0))).style('fill','var(--cds-chart-muted)');
+  g.append('rect').attr('x', d => x(a(d))).attr('y', 0).attr('height', bh).attr('width', d => Math.max(0, x(a(d)+b(d)) - x(a(d)))).style('fill', dash.colors[0]);
+  g.append('text').attr('x', d => x(a(d)+b(d)) + 4).attr('y', bh/2).attr('dy','0.35em').text(d => tpFmt(a(d)+b(d)));
+  g.append('rect').attr('x',0).attr('y',0).attr('width',W).attr('height',bh).style('fill','transparent')
+    .on('pointermove', (ev,d) => tip.show(ev, tipFn(d))).on('pointerleave', () => tip.hide());
+}
+
+dash.draw('chTeses', (el) => {
+  const d = dash.data('teses'); el.classList.remove('dash-skeleton');
+  if (d.status !== 'ok') { tpMsg(el, d.status); return; }
+  const rows = d.data.filter(r => !String(r.prioridade).startsWith('0')).sort((p,q) => q.processos - p.processos).slice(0,15);
+  hbars(el, rows, r => r.familia, r => r.processos - r.p2022, r => r.p2022,
+    r => [r.familia, `Total: ${tpFmt(r.processos)} · desde 2022: ${tpFmt(r.p2022)} · 2025–26: ${tpFmt(r.p2025)}`, `Clientes: ${tpFmt(r.clientes)} · UFs: ${r.ufs}`, `No Sul: ${tpFmt(r.sul_proc)}`]);
+});
+
+dash.draw('chSulTeses', (el) => {
+  const d = dash.data('teses'); el.classList.remove('dash-skeleton');
+  if (d.status !== 'ok') { tpMsg(el, d.status); return; }
+  const rows = d.data.filter(r => r.sul_proc > 0).sort((p,q) => q.sul_proc - p.sul_proc).slice(0,12);
+  hbars(el, rows, r => r.familia, r => r.sul_proc - r.sul_2022, r => r.sul_2022,
+    r => [r.familia, `No Sul: ${tpFmt(r.sul_proc)} (${r.sul_ufs})`, `Sul desde 2022: ${tpFmt(r.sul_2022)}`, `Nacional: ${tpFmt(r.processos)}`]);
+});
+
+dash.draw('chSeg', (el) => {
+  const d = dash.data('sul_seg'); el.classList.remove('dash-skeleton');
+  if (d.status !== 'ok') { tpMsg(el, d.status); return; }
+  const rows = d.data.slice().sort((p,q) => q.processos - p.processos);
+  hbars(el, rows, r => r.Segmento, () => 0, r => r.processos, r => [r.Segmento, `Processos: ${tpFmt(r.processos)}`, `Clientes: ${tpFmt(r.clientes)}`]);
+});
+
+dash.draw('chOrigem', (el) => {
+  const d = dash.data('origem_df'); el.classList.remove('dash-skeleton');
+  if (d.status !== 'ok') { tpMsg(el, d.status); return; }
+  const order = ['Estado citado no nome do cliente','Autoridade/parte contrária local','Outros processos do cliente','Cidade citada no nome do cliente','Não identificada (ajuizado no DF/tribunal superior)'];
+  const rows = d.data.slice().sort((p,q) => order.indexOf(p.base) - order.indexOf(q.base));
+  hbars(el, rows, r => r.base, () => 0, r => r.processos, r => [r.base, `Processos: ${tpFmt(r.processos)}`]);
+  el.querySelectorAll('g.row').forEach((g,i) => { if (String(rows[i].base).startsWith('Não')) g.querySelectorAll('rect')[1].style.fill = 'var(--cds-chart-muted)'; });
+});
+
+dash.draw('chUF', (el) => {
+  const d = dash.data('ufs'); el.classList.remove('dash-skeleton');
+  if (d.status !== 'ok') { tpMsg(el, d.status); return; }
+  el.replaceChildren();
+  const rows = d.data.slice().sort((p,q) => q.processos - p.processos);
+  const W = el.clientWidth || 500, H = 280, m = {l: 44, r: 8, t: 8, b: 26};
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role','img').attr('aria-label','Processos originários por estado de origem do cliente, com o Sul destacado');
+  const x = d3.scaleBand().domain(rows.map(r => r.uf)).range([m.l, W - m.r]).padding(0.2);
+  const y = d3.scaleLinear().domain([0, d3.max(rows, r => r.processos)]).nice().range([H - m.b, m.t]);
+  svg.append('g').attr('class','grid').attr('transform',`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W-m.l-m.r)).tickFormat(tpFmt));
+  const ax = svg.append('g').attr('transform',`translate(0,${H-m.b})`).call(d3.axisBottom(x).tickSize(0));
+  ax.select('.domain').style('stroke','var(--cds-chart-axis)');
+  if (x.bandwidth() < 14) ax.selectAll('text').attr('transform','rotate(-90)').attr('text-anchor','end').attr('dx','-0.4em').attr('dy','-0.5em');
+  const tip = tpTip(el);
+  svg.selectAll('rect.b').data(rows).join('rect').attr('class','b').attr('x', r => x(r.uf)).attr('width', x.bandwidth())
+    .attr('y', r => y(r.processos)).attr('height', r => y(0) - y(r.processos))
+    .style('fill', r => r.regiao === 'Sul' ? dash.colors[0] : 'var(--cds-chart-muted)')
+    .on('pointermove', (ev, r) => tip.show(ev, [r.uf + ' · ' + r.regiao, `Processos: ${tpFmt(r.processos)}`, `Desde 2022: ${tpFmt(r.p2022)}`, `Clientes: ${tpFmt(r.clientes)}`])).on('pointerleave', () => tip.hide());
+});
+
+dash.draw('chAno', (el) => {
+  const d = dash.data('sul_por_ano'); el.classList.remove('dash-skeleton');
+  if (d.status !== 'ok' || !d.data) { tpMsg(el, d.status); return; }
+  el.replaceChildren();
+  const rows = d.data.map(r => ({...r, a: +r.ano})).sort((p,q) => p.a - q.a);
+  const W = el.clientWidth || 500, H = 280, m = {l: 44, r: 12, t: 10, b: 24};
+  const svg = d3.select(el).append('svg').attr('viewBox', `0 0 ${W} ${H}`).attr('height', H).attr('role','img').attr('aria-label','Percentual de processos distribuídos no Sul a cada ano, 2000 a 2026');
+  const x = d3.scaleLinear().domain(d3.extent(rows, r => r.a)).range([m.l, W - m.r]);
+  const y = d3.scaleLinear().domain([0, d3.max(rows, r => r.share) || 0.05]).nice().range([H - m.b, m.t]);
+  svg.append('g').attr('class','grid').attr('transform',`translate(${m.l},0)`).call(d3.axisLeft(y).ticks(5).tickSize(-(W-m.l-m.r)).tickFormat(tpL.format('.0%')));
+  svg.append('g').attr('transform',`translate(0,${H-m.b})`).call(d3.axisBottom(x).ticks(Math.max(3, Math.floor(W/70))).tickFormat(d3.format('d'))).select('.domain').style('stroke','var(--cds-chart-axis)');
+  svg.append('path').datum(rows).attr('fill','none').style('stroke', dash.colors[0]).attr('stroke-width', 2).attr('d', d3.line().x(r => x(r.a)).y(r => y(r.share)));
+  const tip = tpTip(el);
+  svg.selectAll('circle').data(rows).join('circle').attr('cx', r => x(r.a)).attr('cy', r => y(r.share)).attr('r', 3).style('fill', dash.colors[0]);
+  svg.selectAll('rect.h').data(rows).join('rect').attr('class','h').attr('x', r => x(r.a) - (W/rows.length)/2).attr('width', W/rows.length).attr('y', m.t).attr('height', H - m.t - m.b).style('fill','transparent')
+    .on('pointermove', (ev, r) => tip.show(ev, [String(r.a), `Sul: ${tpPct(r.share)} (${tpFmt(r.sul)} de ${tpFmt(r.total)})`])).on('pointerleave', () => tip.hide());
+});
+
+[1,2,3,4].forEach(i => dash.draw('list'+i, (el) => {
+  const d = dash.data('teses');
+  if (d.status !== 'ok') { el.replaceChildren(); return; }
+  const rows = d.data.filter(r => tpTier(r.prioridade) === i).sort((p,q) => q.p2025 - p.p2025 || q.p2022 - p.p2022);
+  el.replaceChildren(...rows.map(r => { const li = document.createElement('li'); li.textContent = `${r.familia} — ${tpFmt(r.p2025)} em 2025–26, ${tpFmt(r.sul_proc)} no Sul`; if (r.aplica) { const sm = document.createElement('div'); sm.className = 'aplica'; sm.textContent = 'Para: ' + r.aplica; li.appendChild(sm); } return li; }));
+}));
+
+dash.draw('selPrio', (sel) => {
+  const d = dash.data('teses');
+  const vals = d.status === 'ok' ? [...new Set(d.data.map(r => r.prioridade))].sort() : [];
+  const cur = window.tpPrio || '';
+  sel.replaceChildren(new Option('Todas', ''), ...vals.map(v => new Option(v, v)));
+  sel.value = cur;
+  sel.onchange = () => { window.tpPrio = sel.value; dash.draw('tbody'); };
+});
+
+dash.draw('tbody', (tb) => {
+  const d = dash.data('teses');
+  if (d.status !== 'ok') { const tr=document.createElement('tr'); const td=document.createElement('td'); td.colSpan=13; td.className = d.status==='error'?'err':''; td.textContent = d.status==='error' ? 'Não foi possível carregar a tabela.' : '—'; tr.appendChild(td); tb.replaceChildren(tr); return; }
+  const f = window.tpPrio || '';
+  const rows = d.data.filter(r => !f || r.prioridade === f).sort((p,q) => String(p.prioridade).localeCompare(String(q.prioridade)) || q.p2025 - p.p2025 || q.p2022 - p.p2022);
+  const cols = [['prioridade'],['familia'],['aplica'],['natureza'],['p2025',1],['p2022',1],['processos',1],['clientes',1],['ufs',1],['top_ufs'],['segmentos'],['sul_proc',1],['sul_2022',1]];
+  tb.replaceChildren(...rows.map(r => { const tr = document.createElement('tr'); cols.forEach(([c,n]) => { const td = document.createElement('td'); if (n) { td.className='n'; td.textContent = tpFmt(r[c]); } else td.textContent = r[c] ?? ''; if (c==='prioridade') { const s=document.createElement('span'); s.className='dot'; s.style.background=tpTierColor(tpTier(r[c])); td.prepend(s); } tr.appendChild(td); }); return tr; }));
+});
+</script>
+
+<p class="rodape">Dados: exportação de processos do escritório e análise publicada em github.com/liegebueno/TRIBUTARIO-SUL. Versão estática do painel.</p>
+</div>
+<script>window.__dashStart();</script>
+</body></html>

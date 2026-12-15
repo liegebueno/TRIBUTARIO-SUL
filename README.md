@@ -10,12 +10,17 @@ Análise da carteira de processos do escritório: clientes PJ e entidades, sem p
 
 > **Ressalva:** a base de processos não traz o regime tributário dos clientes (lucro real, presumido ou Simples), e é ele que define se cada tese se aplica. Os segmentos e as oportunidades são indicações: confirme o regime e o enquadramento de cada empresa antes da abordagem.
 
+## Ver o painel
+
+A pasta `docs/` tem uma versão autônoma do painel (`docs/index.html`), que pode ser publicada pelo GitHub Pages: Settings → Pages → Branch `main`, pasta `/docs`. Para atualizar a página depois de mudar os dados do painel, rode `python3 scripts/build_pages.py .` na raiz do repositório.
+
 ## Pastas
 
 | Pasta | Conteúdo |
 |---|---|
 | `planilhas/` | Entregáveis em Excel: processos por tese (uma aba por tese), revisão de clientes PF, oportunidades no Sul, venda cruzada e teses para novos clientes |
 | `entradas/` | Entradas pequenas: relação de ações coletivas transitadas e revisão manual dos clientes PF |
+| `docs/` | Versão do painel para o GitHub Pages |
 | `painel/` | Página do painel (`index.html`) e os dados que ela lê (`dados/*.json`) |
 | `scripts/` | Código Python da análise, na ordem de execução abaixo |
 
