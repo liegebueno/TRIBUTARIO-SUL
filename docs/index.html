@@ -21,7 +21,7 @@ body{margin:0;background:var(--color-bg);color:var(--color-fg)}
 // Pequeno substituto do ambiente de painéis do Claude: carrega os JSON de ./dados e redesenha.
 (function(){
   const store = {}, calcs = {}, draws = {}, onData = [];
-  const IDS = ["adm_sul", "anos", "clientes_sul", "coletivas", "cross_cli", "cross_fam", "kpis", "novos", "origem_df", "sul_seg", "teses", "ufs"];
+  const IDS = ["adm_sul", "anos", "clientes_sul", "coletivas", "cross_cli", "cross_fam", "diag_op", "diag_pares", "diag_resumo", "kpis", "novos", "origem_df", "sul_seg", "teses", "ufs"];
   IDS.forEach(id => store[id] = {status:'loading', data:[]});
   function data(id){
     if (calcs[id]) {
@@ -307,6 +307,57 @@ body{margin:0;background:var(--color-bg);color:var(--color-fg)}
     </div>
   </section>
 
+  <section id="diagnosticos">
+    <h2>Diagnósticos de sindicatos do Paraná</h2>
+    <p class="sub">Prospects sem processo na carteira. Teses escolhidas pelo perfil do setor, pela tração no escritório e pelo que já fizemos para entidades do mesmo setor em outros estados. "Via" indica se o caminho é um mandado de segurança coletivo do sindicato, um serviço administrativo para os associados ou uma tese que depende da legislação do Paraná. Confirme o regime tributário dos associados antes de propor.</p>
+    <div style="display:flex;flex-direction:column;gap:var(--cds-gap-lg)">
+    <div class="card" id="diag-sindipar" data-embeddable>
+      <h2>Diagnóstico tributário e oportunidades de atuação – SINDIPAR</h2>
+      <p class="sub">Sindicato dos Hospitais e Estabelecimentos de Serviços de Saúde do Paraná. Representa hospitais, clínicas, laboratórios e demais serviços de saúde privados do estado, setor intensivo em mão de obra e sob pressão de margem. Nenhum processo na carteira hoje.</p>
+      <div class="kpis" style="margin-bottom:var(--cds-gap-md)">
+        <div><div class="k-label">Entidades do mesmo setor que já atendemos</div><div class="k-val" data-draw="dgSINDIPARPares" data-source="diag_resumo" data-field="pares" data-where="alvo=SINDIPAR">—</div><div class="k-note"><span data-draw="dgSINDIPARAtivos" data-source="diag_resumo" data-field="pares_ativos" data-where="alvo=SINDIPAR">—</span> com processos ativos</div></div>
+        <div><div class="k-label">Clientes nossos no PR desse segmento</div><div class="k-val" data-draw="dgSINDIPARCli" data-source="diag_resumo" data-field="clientes_pr_segmento" data-where="alvo=SINDIPAR">—</div><div class="k-note">potenciais associados, a confirmar</div></div>
+      </div>
+      <div class="tablewrap">
+        <table data-source="diag_op" data-row-key="alvo,tese">
+          <thead><tr><th data-field="tese">Tese ou serviço</th><th data-field="via">Via</th><th data-field="observacao">Por que para este setor</th><th data-field="aplica">A quem se aplica</th><th class="n" data-field="p2025">2025–26 no escritório</th><th class="n" data-field="pares_com_tese">Pares que já têm</th></tr></thead>
+          <tbody data-draw="dgSINDIPAROp"></tbody>
+        </table>
+      </div>
+      <details style="margin-top:var(--cds-gap-md)"><summary>Entidades do mesmo setor na carteira e o que já fizemos para elas</summary>
+        <div class="tablewrap">
+          <table data-source="diag_pares" data-row-key="alvo,entidade">
+            <thead><tr><th data-field="entidade">Entidade</th><th data-field="uf">UF</th><th class="n" data-field="ultimo">Último ajuizamento</th><th class="n" data-field="ativos">Ativos</th><th data-field="teses_recentes">Teses desde 2018</th></tr></thead>
+            <tbody data-draw="dgSINDIPARPares2"></tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+    <div class="card" id="diag-sincapr" data-embeddable>
+      <h2>Diagnóstico tributário e oportunidades de atuação – SINCAPR</h2>
+      <p class="sub">Sindicato do Comércio Atacadista e Distribuidores do Estado do Paraná (Sinca PR), com cerca de 200 empresas afiliadas. Atacado e distribuição convivem com ICMS-ST, bonificações da indústria e logística pesada. Nenhum processo na carteira hoje.</p>
+      <div class="kpis" style="margin-bottom:var(--cds-gap-md)">
+        <div><div class="k-label">Entidades do mesmo setor que já atendemos</div><div class="k-val" data-draw="dgSINCAPRPares" data-source="diag_resumo" data-field="pares" data-where="alvo=SINCAPR">—</div><div class="k-note"><span data-draw="dgSINCAPRAtivos" data-source="diag_resumo" data-field="pares_ativos" data-where="alvo=SINCAPR">—</span> com processos ativos</div></div>
+        <div><div class="k-label">Clientes nossos no PR desse segmento</div><div class="k-val" data-draw="dgSINCAPRCli" data-source="diag_resumo" data-field="clientes_pr_segmento" data-where="alvo=SINCAPR">—</div><div class="k-note">potenciais associados, a confirmar</div></div>
+      </div>
+      <div class="tablewrap">
+        <table data-source="diag_op" data-row-key="alvo,tese">
+          <thead><tr><th data-field="tese">Tese ou serviço</th><th data-field="via">Via</th><th data-field="observacao">Por que para este setor</th><th data-field="aplica">A quem se aplica</th><th class="n" data-field="p2025">2025–26 no escritório</th><th class="n" data-field="pares_com_tese">Pares que já têm</th></tr></thead>
+          <tbody data-draw="dgSINCAPROp"></tbody>
+        </table>
+      </div>
+      <details style="margin-top:var(--cds-gap-md)"><summary>Entidades do mesmo setor na carteira e o que já fizemos para elas</summary>
+        <div class="tablewrap">
+          <table data-source="diag_pares" data-row-key="alvo,entidade">
+            <thead><tr><th data-field="entidade">Entidade</th><th data-field="uf">UF</th><th class="n" data-field="ultimo">Último ajuizamento</th><th class="n" data-field="ativos">Ativos</th><th data-field="teses_recentes">Teses desde 2018</th></tr></thead>
+            <tbody data-draw="dgSINCAPRPares2"></tbody>
+          </table>
+        </div>
+      </details>
+    </div>
+    </div>
+  </section>
+
   <section class="card" id="clientes-sul-op">
     <h2>Todos os clientes do Sul e o que oferecer</h2>
     <div class="ctrl"><label for="fSeg">Segmento</label>
@@ -465,6 +516,18 @@ dash.draw('selSegX', (sel) => {
   sel.onchange = () => { window.tpSegX = sel.value; dash.draw('tbCrossCli'); };
 });
 dash.draw('tbCrossCli', (tb) => { const f = window.tpSegX || ''; fillTable(tb, 'cross_cli', (rs) => rs.filter(r => !f || r.segmento === f), [['cliente'],['uf'],['segmento'],['ativos','n'],['n_op','n'],['oportunidades'],['teses_atuais']]); });
+const dgSINDIPAR = (field) => (el) => { const d = dash.data('diag_resumo'); el.classList.remove('dash-skeleton'); const r = d.status === 'ok' ? d.data.find(x => x.alvo === 'SINDIPAR') : null; el.textContent = r ? tpFmt(r[field]) : '—'; };
+dash.draw('dgSINDIPARPares', dgSINDIPAR('pares'));
+dash.draw('dgSINDIPARAtivos', dgSINDIPAR('pares_ativos'));
+dash.draw('dgSINDIPARCli', dgSINDIPAR('clientes_pr_segmento'));
+dash.draw('dgSINDIPAROp', (tb) => fillTable(tb, 'diag_op', (rs) => rs.filter(r => r.alvo === 'SINDIPAR'), [['tese'],['via'],['observacao'],['aplica'],['p2025','n'],['pares_com_tese','n']], (r) => [r.alvo, r.tese].map(enc).join(',')));
+dash.draw('dgSINDIPARPares2', (tb) => fillTable(tb, 'diag_pares', (rs) => rs.filter(r => r.alvo === 'SINDIPAR'), [['entidade'],['uf'],['ultimo','n'],['ativos','n'],['teses_recentes']], (r) => [r.alvo, r.entidade].map(enc).join(',')));
+const dgSINCAPR = (field) => (el) => { const d = dash.data('diag_resumo'); el.classList.remove('dash-skeleton'); const r = d.status === 'ok' ? d.data.find(x => x.alvo === 'SINCAPR') : null; el.textContent = r ? tpFmt(r[field]) : '—'; };
+dash.draw('dgSINCAPRPares', dgSINCAPR('pares'));
+dash.draw('dgSINCAPRAtivos', dgSINCAPR('pares_ativos'));
+dash.draw('dgSINCAPRCli', dgSINCAPR('clientes_pr_segmento'));
+dash.draw('dgSINCAPROp', (tb) => fillTable(tb, 'diag_op', (rs) => rs.filter(r => r.alvo === 'SINCAPR'), [['tese'],['via'],['observacao'],['aplica'],['p2025','n'],['pares_com_tese','n']], (r) => [r.alvo, r.tese].map(enc).join(',')));
+dash.draw('dgSINCAPRPares2', (tb) => fillTable(tb, 'diag_pares', (rs) => rs.filter(r => r.alvo === 'SINCAPR'), [['entidade'],['uf'],['ultimo','n'],['ativos','n'],['teses_recentes']], (r) => [r.alvo, r.entidade].map(enc).join(',')));
 dash.draw('opSim', num('op_calc','col_sim', v => tpFmt(v)));
 dash.draw('opTot', num('op_calc','col_total', v => tpFmt(v)));
 dash.draw('opVer', num('op_calc','col_verificar', v => tpFmt(v)));
@@ -476,7 +539,7 @@ const fmtD = (s) => { if (!s) return ''; if (!/^\d{4}-\d{2}-\d{2}$/.test(s)) ret
 function fillTable(tb, src, rows, cols, key) {
   const d = dash.data(src);
   if (d.status !== 'ok') { const tr=document.createElement('tr'); const td=document.createElement('td'); td.colSpan=cols.length; td.className = d.status==='error'?'err':''; td.textContent = d.status==='error' ? 'Não foi possível carregar a tabela.' : '—'; tr.appendChild(td); tb.replaceChildren(tr); return; }
-  tb.replaceChildren(...rows(d.data).map(r => { const tr = document.createElement('tr'); if (key) tr.dataset.key = key(r); cols.forEach(([c,kind]) => { const td = document.createElement('td'); let v = r[c]; if (kind==='n') { td.className='n'; v = v==null ? '' : (c==='ultimo' ? String(v) : tpFmt(v)); } else if (kind==='d') v = fmtD(v); else if (kind==='f') { td.className='n'; v = v==null ? '' : tpL.format(',.1f')(v); } else if (kind==='r') { td.className='n'; v = v==null ? 'nova' : tpL.format(',.2f')(v); } td.textContent = v ?? ''; tr.appendChild(td); }); return tr; }));
+  tb.replaceChildren(...rows(d.data).map(r => { const tr = document.createElement('tr'); if (key) tr.dataset.key = key(r); cols.forEach(([c,kind]) => { const td = document.createElement('td'); let v = r[c]; if (kind==='n') { td.className='n'; v = v==null ? '—' : (c==='ultimo' ? String(v) : tpFmt(v)); } else if (kind==='d') v = fmtD(v); else if (kind==='f') { td.className='n'; v = v==null ? '' : tpL.format(',.1f')(v); } else if (kind==='r') { td.className='n'; v = v==null ? 'nova' : tpL.format(',.2f')(v); } td.textContent = v ?? ''; tr.appendChild(td); }); return tr; }));
   if (!tb.children.length) { const tr=document.createElement('tr'); const td=document.createElement('td'); td.colSpan=cols.length; td.textContent='Nenhum cliente neste filtro.'; tr.appendChild(td); tb.appendChild(tr); }
 }
 const enc = (v) => encodeURIComponent(String(v));
