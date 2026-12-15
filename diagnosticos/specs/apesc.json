@@ -37,7 +37,7 @@
   ],
   [
    "Certificação",
-   "CEBAS – entidade beneficente, imune às contribuições para a seguridade social (INSS patronal, RAT, terceiros, PIS e Cofins) e aos impostos sobre renda, patrimônio e serviços"
+   "CEBAS Educação (MEC). Último período deferido: 2016–2018; renovações de 2019–2021 e 2022–2024 pendentes na última informação pública (2022). Confirmar situação atual"
   ]
  ],
  "secoes": [
@@ -98,6 +98,46 @@
      "materia": "IRPJ/CSLL – Adicional de 10% (LC 224/2025), Equiparação hospitalar, Exclusão da taxa SELIC e JCP",
      "resumo": "Não cabível: imunidade a IRPJ e CSLL e ausência de lucro distribuível.",
      "obs": "Não cabível enquanto a entidade mantiver o CEBAS."
+    }
+   ]
+  ],
+  [
+   "5. CASO NÃO POSSUA CEBAS - TESES CABÍVEIS",
+   [
+    {
+     "materia": "Imunidade – reconhecimento judicial",
+     "resumo": "Obter o reconhecimento judicial da imunidade às contribuições para a seguridade social (art. 195, § 7º, da Constituição), demonstrando o cumprimento dos requisitos de lei complementar (art. 14 do CTN), independentemente do indeferimento ou da demora na renovação do CEBAS, e afastar a cobrança retroativa do período.",
+     "obs": "Prioritária se algum pedido de renovação tiver sido negado. Base: STF, Tema 32 (RE 566.622), que exige lei complementar para definir os requisitos da imunidade."
+    },
+    {
+     "materia": "COFINS – Receitas de atividades próprias",
+     "resumo": "Reconhecer a isenção da COFINS sobre as receitas decorrentes das atividades próprias da entidade sem fins lucrativos, inclusive mensalidades escolares e serviços hospitalares, afastando a interpretação restritiva da Receita Federal.",
+     "obs": "Aplicável a entidade isenta (sem CEBAS) que recolha COFINS sobre mensalidades ou serviços. Validar o entendimento atual do STJ para receitas de serviços hospitalares."
+    },
+    {
+     "materia": "PIS/COFINS – Lei n° 12.973/2014",
+     "resumo": "Obter o direito da entidade em excluir da base de cálculo do PIS/COFINS as parcelas relativas ao próprio PIS, à própria COFINS, ao IRPJ e à CSLL, por não serem receita.",
+     "obs": "Aplicável às receitas tributadas que não sejam de atividades próprias (aluguéis, estacionamento, receitas financeiras e similares)."
+    },
+    {
+     "materia": "INSS – Reclamação trabalhista",
+     "resumo": "Reconhecer o direito da entidade em recolher a contribuição previdenciária oriunda das reclamações trabalhistas contando o prazo decadencial a partir do mês da prestação do serviço, e não da sentença/acordo trabalhista.",
+     "obs": "Hospital e universidade concentram grande volume de reclamações trabalhistas."
+    },
+    {
+     "materia": "RAT – Exclusão das verbas sem exposição de risco",
+     "resumo": "Excluir da base de cálculo do RAT as verbas pagas ao empregado que não estão em situações de exposição de risco.",
+     "obs": "Não informada"
+    },
+    {
+     "materia": "Verbas indenizatórias",
+     "resumo": "Exclusão das rubricas de folha de caráter indenizatório da base de cálculo das contribuições previdenciárias, inclusive GILRAT e outras entidades (Sistema S).",
+     "obs": "Via administrativa. Aplicável a entidades com mais de 100 funcionários."
+    },
+    {
+     "materia": "Reenquadramento da alíquota do RAT/SAT",
+     "resumo": "Revisão do enquadramento da atividade preponderante para fins de alíquota do RAT/SAT e do FAP, com recuperação dos valores pagos a maior.",
+     "obs": "Via administrativa. Ensino e saúde têm graus de risco distintos: verificar a atividade preponderante por estabelecimento (matriz e filiais)."
     }
    ]
   ]
